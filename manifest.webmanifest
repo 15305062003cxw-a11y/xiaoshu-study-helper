@@ -1,0 +1,9 @@
+{
+  "name": "小树成长助手",
+  "short_name": "小树助手",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f0",
+  "theme_color": "#f4f7f0",
+  "lang": "zh-CN"
+}

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f7f0">
+<title>小树成长助手</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#f4f7f0;--card:#fff;--ink:#26352c;--muted:#718078;--green:#4f8060;--soft:#e7f0e6;--amber:#fff3d9;--line:#e5ebe3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:720px;margin:auto;padding:18px 16px 40px}.top{display:flex;align-items:center;justify-content:space-between;margin:8px 0 18px}
+h1{font-size:24px;margin:0}.sub{color:var(--muted);font-size:13px;margin-top:5px}
+.pill{background:var(--soft);color:var(--green);padding:7px 11px;border-radius:20px;font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #314a3210}
+h2{font-size:17px;margin:0 0 12px}.row{display:flex;gap:10px;align-items:center}.between{justify-content:space-between}
+button,select,input{font:inherit}button{border:0;border-radius:13px;padding:12px 15px;background:var(--green);color:white;font-weight:600}
+button.secondary{background:var(--soft);color:var(--green)}button.ghost{background:#f2f4f1;color:var(--ink)}button:disabled{opacity:.45}
+select{background:#f7f9f6;border:1px solid var(--line);border-radius:12px;padding:10px;color:var(--ink);min-width:120px}
+.video-wrap{position:relative;background:#17231c;border-radius:16px;overflow:hidden;aspect-ratio:4/3}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam-label{position:absolute;left:10px;top:10px;background:#0008;color:#fff;padding:6px 9px;border-radius:9px;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f7f9f6;border-radius:14px;padding:12px 8px;text-align:center}.num{font-size:22px;font-weight:700}.small{font-size:12px;color:var(--muted);margin-top:4px}
+.status{padding:12px;border-radius:14px;background:var(--soft);font-size:14px;line-height:1.55}.status.warn{background:var(--amber)}
+.notice{display:none;padding:13px;border-radius:14px;background:#fff3d9;color:#674b16;line-height:1.5;margin-top:10px}.notice.show{display:block}
+label{font-size:13px;color:var(--muted);display:block;margin:10px 0 5px}input[type=range]{width:100%;accent-color:var(--green)}
+.note{font-size:12px;color:var(--muted);line-height:1.6}.log{font-size:13px;line-height:1.6;color:var(--muted);max-height:130px;overflow:auto}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:12px}
+@media(min-width:600px){.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cols .card{margin:0}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div><h1>🌱 小树成长助手</h1><div class="sub">陪伴孩子建立自己的学习节奏</div></div><span class="pill">家庭本地版 · MVP</span></div>
+
+ <section class="card">
+  <div class="row between"><h2>今天谁在学习？</h2><select id="child"><option value="哥哥">哥哥</option><option value="妹妹">妹妹</option></select></div>
+  <div class="stats">
+   <div class="stat"><div class="num" id="elapsed">00:00</div><div class="small">本次学习</div></div>
+   <div class="stat"><div class="num" id="postureCount">0</div><div class="small">坐姿温和提醒</div></div>
+   <div class="stat"><div class="num" id="breakCount">0</div><div class="small">休息次数</div></div>
+  </div>
+  <div class="row" style="margin-top:12px"><button id="startStudy">开始学习</button><button id="pauseStudy" class="secondary" disabled>休息一下</button><button id="endStudy" class="ghost" disabled>结束</button></div>
+ </section>
+
+ <section class="card">
+  <div class="row between"><h2>摄像头观察</h2><span class="pill" id="cameraState">尚未开启</span></div>
+  <div class="video-wrap"><video id="video" autoplay muted playsinline></video><span class="cam-label">画面仅在本机处理</span></div>
+  <div class="row" style="margin-top:12px"><button id="startCamera">开启摄像头</button><button id="stopCamera" class="secondary" disabled>关闭摄像头</button></div>
+  <div id="poseStatus" class="status" style="margin-top:10px">摄像头关闭时不会观察。开启后，系统只尝试估计是否有人在画面中及身体姿态。</div>
+  <div id="notice" class="notice" role="status"></div>
+  <p class="note">建议手机横放或竖放在孩子侧前方约 1.5–2 米处，画面尽量包含头部、肩膀和腰部。识别效果会受光线、遮挡、衣服和拍摄角度影响。</p>
+ </section>
+
+ <div class="cols">
+  <section class="card">
+   <h2>温和提醒设置</h2>
+   <label>坐姿异常持续多久才提醒：<b id="postureVal">120</b> 秒</label>
+   <input id="postureLimit" type="range" min="60" max="300" step="30" value="120">
+   <label>两次坐姿提醒至少间隔：<b id="coolVal">15</b> 分钟</label>
+   <input id="cooldown" type="range" min="10" max="30" step="5" value="15">
+   <label>建议休息间隔：<b id="studyVal">30</b> 分钟</label>
+   <input id="studyLimit" type="range" min="20" max="45" step="5" value="30">
+   <p class="note">默认不播放声音、不弹系统通知。孩子可以随时暂停或结束，不把提醒次数作为惩罚或排名。</p>
+  </section>
+  <section class="card">
+   <h2>今天的小记录</h2>
+   <div class="row between"><span class="note">哥哥学习分钟数</span><b id="brotherTotal">0</b></div>
+   <div class="row between" style="margin-top:9px"><span class="note">妹妹学习分钟数</span><b id="sisterTotal">0</b></div>
+   <div class="row" style="margin-top:14px"><button class="secondary" id="clearData">清除本机记录</button></div>
+   <div class="log" id="log" style="margin-top:10px">还没有记录。学习结束后会在本机保存当天汇总。</div>
+  </section>
+ </div>
+ <footer>小树成长助手 · 不录制、不上传视频 · 不是医疗或学习能力诊断工具</footer>
+</main>
+<script type="module">
+import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const $=id=>document.getElementById(id);
+let stream=null, landmarker=null, raf=0, lastDetect=0, studyStarted=0, studyAccum=0, studyActive=false, lastBreak=0;
+let badSince=0,lastPostureAlert=0,postureCount=0,breakCount=0,lastPoseLabel="等待识别";
+const today=()=>new Date().toISOString().slice(0,10);
+const key=()=>`xiaoshu-${today()}`;
+let data=JSON.parse(localStorage.getItem(key())||'{"哥哥":0,"妹妹":0,"events":[]}');
+function save(){localStorage.setItem(key(),JSON.stringify(data));renderTotals()}
+function renderTotals(){$("brotherTotal").textContent=data["哥哥"]+" 分钟";$("sisterTotal").textContent=data["妹妹"]+" 分钟";$("log").innerHTML=data.events.slice(-8).reverse().map(x=>`<div>• ${escapeHtml(x)}</div>`).join("")||"还没有记录。"}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function seconds(){return studyAccum+(studyActive?(Date.now()-studyStarted)/1000:0)}
+function fmt(s){let m=Math.floor(s/60),sec=Math.floor(s%60);return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`}
+function render(){ $("elapsed").textContent=fmt(seconds());$("postureCount").textContent=postureCount;$("breakCount").textContent=breakCount }
+setInterval(render,500);renderTotals();
+function sayNotice(msg){$("notice").textContent=msg;$("notice").classList.add("show");}
+function hideNotice(){$("notice").classList.remove("show")}
+$("startStudy").onclick=()=>{if(studyActive)return;studyStarted=Date.now();studyActive=true;$("startStudy").disabled=true;$("pauseStudy").disabled=false;$("endStudy").disabled=false;data.events.push(`${new Date().toLocaleTimeString()} 开始学习（${$("child").value}）`);save();hideNotice()}
+$("pauseStudy").onclick=()=>{if(!studyActive)return;studyAccum+= (Date.now()-studyStarted)/1000;studyActive=false;breakCount++;lastBreak=seconds();$("startStudy").disabled=false;$("pauseStudy").disabled=true;sayNotice("休息时间到啦。可以喝水、走动、看看远处，准备好了再继续。");data.events.push(`${new Date().toLocaleTimeString()} 主动/手动休息`);save();render()}
+$("endStudy").onclick=()=>{let mins=Math.round(seconds()/60);data[$("child").value]=(data[$("child").value]||0)+mins;data.events.push(`${new Date().toLocaleTimeString()} 结束学习：${$("child").value}，约 ${mins} 分钟`);save();studyActive=false;studyAccum=0;studyStarted=0;postureCount=0;breakCount=0;$("startStudy").disabled=false;$("pauseStudy").disabled=true;$("endStudy").disabled=true;hideNotice();render()}
+$("postureLimit").oninput=e=>$("postureVal").textContent=e.target.value;
+$("cooldown").oninput=e=>$("coolVal").textContent=e.target.value;
+$("studyLimit").oninput=e=>$("studyVal").textContent=e.target.value;
+$("clearData").onclick=()=>{if(confirm("确定清除这台手机上的今日学习记录？")){localStorage.removeItem(key());data={"哥哥":0,"妹妹":0,"events":[]};save();}}
+async function initModel(){
+ const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+ landmarker=await PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",delegate:"CPU"},runningMode:"VIDEO",numPoses:1});
+}
+$("startCamera").onclick=async()=>{
+ try{
+  $("startCamera").disabled=true;$("cameraState").textContent="正在启动";
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("当前页面无法访问摄像头。请使用 HTTPS 的 Safari 页面。");
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},audio:false});
+  $("video").srcObject=stream;await $("video").play();
+  $("cameraState").textContent="摄像头已开启";$("stopCamera").disabled=false;
+  $("poseStatus").textContent="正在加载姿态识别模型…首次使用需要网络连接。";
+  if(!landmarker)await initModel();
+  $("poseStatus").textContent="识别已启动。请让孩子自然学习，不需要刻意保持不动。";
+  loop();
+ }catch(e){$("cameraState").textContent="未开启";$("poseStatus").textContent="无法启动："+e.message;$("startCamera").disabled=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}}
+};
+$("stopCamera").onclick=stopCamera;
+function stopCamera(){cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$("video").srcObject=null;$("cameraState").textContent="已关闭";$("startCamera").disabled=false;$("stopCamera").disabled=true;$("poseStatus").textContent="摄像头已关闭，观察暂停。";badSince=0;}
+function loop(now=0){
+ if(!stream)return;
+ if($("video").readyState>=2 && now-lastDetect>650){
+  lastDetect=now;
+  try{const r=landmarker.detectForVideo($("video"),now);analyze(r);}catch(e){$("poseStatus").textContent="识别暂时中断，请调整手机位置或重新开启摄像头。";}
+ }
+ raf=requestAnimationFrame(loop);
+}
+function analyze(r){
+ const poses=r.landmarks||[];
+ if(!poses.length){badSince=0;lastPoseLabel="暂未识别到完整人体";$("poseStatus").textContent=lastPoseLabel+"。可能是暂时离开、遮挡或超出画面，不会因此提醒孩子。";return;}
+ const p=poses[0], nose=p[0], ls=p[11],rs=p[12],lh=p[23],rh=p[24];
+ if(!ls||!rs||!lh||!rh||Math.min(ls.visibility||0,rs.visibility||0,lh.visibility||0,rh.visibility||0)<.35){
+  $("poseStatus").textContent="身体关键部位被遮挡，暂时无法可靠判断坐姿。";return;
+ }
+ const sx=(ls.x+rs.x)/2, sy=(ls.y+rs.y)/2, hx=(lh.x+rh.x)/2, hy=(lh.y+rh.y)/2;
+ const torsoDx=Math.abs(sx-hx), torsoDy=Math.abs(sy-hy);
+ const torsoLean=torsoDx/(torsoDy+.001);
+ const headForward=nose && nose.visibility>.35 ? Math.abs(nose.x-sx) : 0;
+ // Only flag a sustained, conspicuous sideways/forward lean; this is a rough visual cue, not a medical posture assessment.
+ const bad=torsoLean>.42 || headForward>.22;
+ if(bad){if(!badSince)badSince=Date.now();}else{badSince=0;}
+ const duration=badSince?(Date.now()-badSince)/1000:0;
+ if(bad && duration>=Number($("postureLimit").value) && Date.now()-lastPostureAlert>Number($("cooldown").value)*60000){
+  lastPostureAlert=Date.now();postureCount++;sayNotice("小树轻轻提醒：要不要把身体坐舒服一点？如果累了，也可以起来活动一下。");$("poseStatus").className="status warn";$("poseStatus").textContent="检测到持续的身体倾斜迹象。请先确认孩子是否舒服，再决定是否调整。";
+ }else{
+  $("poseStatus").className="status";
+  $("poseStatus").textContent=bad?`观察到身体姿态有些倾斜，已持续约 ${Math.floor(duration)} 秒；暂不打扰。`:"姿态暂时没有明显异常。继续自然学习就好。";
+ }
+ if(studyActive && seconds()>=Number($("studyLimit").value)*60 && Date.now()-lastBreak>Number($("studyLimit").value)*60000){
+  lastBreak=Date.now();sayNotice("已经学习一段时间啦。可以考虑休息几分钟，活动身体、看看远处。是否休息由孩子自己决定。");
+ }
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCamera();});
+window.addEventListener("pagehide",stopCamera);
+</script>
+</body></html>
